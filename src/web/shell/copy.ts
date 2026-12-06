@@ -1,0 +1,117 @@
+import type { Feature, Widget, notificationTemplates } from '../../shared/shell.ts';
+import type { Locale } from '../i18n/locales.ts';
+
+const destinations: Record<Feature, readonly [string, string, string]> = {
+  home: ['Home', 'Accueil', 'الرئيسية'],
+  bible: ['Bible', 'Bible', 'الكتاب المقدس'],
+  'reading-plans': ['Reading plans', 'Plans de lecture', 'خطط القراءة'],
+  memorization: ['Verse memorization', 'Mémorisation des versets', 'حفظ الآيات'],
+  prayer: ['Prayer', 'Prière', 'الصلاة'],
+  'personal-prayers': ['Personal prayers', 'Prières personnelles', 'صلوات شخصية'],
+  'prayer-requests': ['Private prayer requests', 'Intentions de prière privées', 'طلبات صلاة خاصة'],
+  'jesus-prayer': ['Jesus Prayer', 'Prière de Jésus', 'صلاة يسوع'],
+  hymns: ['Hymns', 'Hymnes', 'الألحان'],
+  tasbeha: ['Tasbeha', 'Tasbeha', 'التسبحة'],
+  calendar: ['Coptic calendar', 'Calendrier copte', 'التقويم القبطي'],
+  synaxarium: ['Synaxarium', 'Synaxaire', 'السنكسار'],
+  katameros: ['Katameros', 'Kataméros', 'القطمارس'],
+  fasting: ['Fasting', 'Jeûne', 'الصوم'],
+  'liturgical-resources': ['Liturgical resources', 'Ressources liturgiques', 'مصادر طقسية'],
+  journal: ['Journal', 'Journal', 'اليوميات'],
+  goals: ['Spiritual goals', 'Objectifs spirituels', 'الأهداف الروحية'],
+  routines: ['Routines', 'Routines', 'العادات الروحية'],
+  streak: ['Spiritual streak', 'Série spirituelle', 'المواظبة الروحية'],
+  statistics: ['Statistics', 'Statistiques', 'الإحصاءات'],
+  library: ['Spiritual library', 'Bibliothèque spirituelle', 'المكتبة الروحية'],
+  sermons: ['Sermons', 'Sermons', 'العظات'],
+  podcasts: ['Podcasts', 'Balados', 'البودكاست'],
+  audio: ['Audio resources', 'Ressources audio', 'المصادر الصوتية'],
+  friends: ['Friends', 'Amis', 'الأصدقاء'],
+  'private-groups': ['Private groups', 'Groupes privés', 'المجموعات الخاصة'],
+  'church-groups': ['Church groups', 'Groupes paroissiaux', 'مجموعات الكنيسة'],
+  'group-plans': ['Group plans', 'Plans en groupe', 'خطط جماعية'],
+  challenges: ['Challenges', 'Défis', 'التحديات'],
+  donations: ['Donations', 'Dons', 'التبرعات'],
+  help: ['Help', 'Aide', 'المساعدة'],
+  about: ['About Faith It', 'À propos de Faith It', 'عن Faith It'],
+};
+const groups = {
+  scripture: ['Scripture', 'Écriture', 'الكتاب المقدس'],
+  worship: ['Prayer and Worship', 'Prière et culte', 'الصلاة والعبادة'],
+  coptic: ['Coptic Life', 'Vie copte', 'الحياة القبطية'],
+  growth: ['Spiritual Growth', 'Croissance spirituelle', 'النمو الروحي'],
+  resources: ['Resources', 'Ressources', 'المصادر'],
+  fellowship: ['Fellowship', 'Communauté', 'الشركة'],
+  support: ['Support', 'Soutien', 'الدعم'],
+} as const;
+const navAliases = {
+  bible: ['Bible reader', 'Lecteur biblique', 'قارئ الكتاب المقدس'],
+  prayer: ['Agpeya', 'Agpeya', 'الأجبية'],
+} as const;
+const widgetNames: Partial<Record<Widget, readonly [string, string, string]>> = {
+  greeting: ['Greeting', 'Accueil personnalisé', 'الترحيب'],
+  verse: ['Daily Bible verse', 'Verset biblique du jour', 'آية اليوم'],
+  dates: ['Today’s dates', 'Dates du jour', 'تاريخ اليوم'],
+  observance: ['Today’s Coptic observance', 'Célébration copte du jour', 'المناسبة القبطية اليوم'],
+  saint: ['Saint of the day', 'Saint du jour', 'قديس اليوم'],
+};
+const templates: Record<typeof notificationTemplates[number], readonly [string, string, string]> = {
+  'reading-reminder': ['Reading reminder', 'Rappel de lecture', 'تذكير بالقراءة'],
+  'prayer-reminder': ['Prayer reminder', 'Rappel de prière', 'تذكير بالصلاة'],
+  'goal-reminder': ['Spiritual goal reminder', 'Rappel d’objectif spirituel', 'تذكير بهدف روحي'],
+  'community-update': ['Community update', 'Actualité de la communauté', 'مستجدات المجتمع'],
+};
+const labels = {
+  more: ['More', 'Plus', 'المزيد'],
+  navigation: ['App navigation', 'Navigation de l’application', 'التنقل في التطبيق'],
+  account: ['Account and language', 'Compte et langue', 'الحساب واللغة'],
+  language: ['Language', 'Langue', 'اللغة'],
+  search: ['Search', 'Rechercher', 'البحث'],
+  searchPrompt: ['Search features and published content', 'Rechercher des fonctions et du contenu publié', 'ابحث في الميزات والمحتوى المنشور'],
+  searchHint: ['Enter at least two characters.', 'Saisissez au moins deux caractères.', 'أدخل حرفين على الأقل.'],
+  searchNothing: ['No results found.', 'Aucun résultat.', 'لا توجد نتائج.'],
+  searchFeatures: ['Features', 'Fonctions', 'الميزات'],
+  searchContent: ['Published content', 'Contenu publié', 'المحتوى المنشور'],
+  notifications: ['Notifications', 'Notifications', 'الإشعارات'],
+  emptyNotifications: ['You’re all caught up.', 'Vous êtes à jour.', 'لا توجد إشعارات جديدة.'],
+  unread: ['Unread', 'Non lu', 'غير مقروء'],
+  markRead: ['Mark as read', 'Marquer comme lu', 'تحديد كمقروء'],
+  customize: ['Customize layout', 'Personnaliser la disposition', 'تخصيص التخطيط'],
+  layoutNav: ['Navigation shortcuts', 'Raccourcis de navigation', 'اختصارات التنقل'],
+  layoutWidgets: ['Dashboard widgets', 'Cartes du tableau de bord', 'بطاقات لوحة التحكم'],
+  slot: ['Shortcut', 'Raccourci', 'اختصار'],
+  reset: ['Restore defaults', 'Rétablir les valeurs par défaut', 'استعادة الإعدادات الافتراضية'],
+  previous: ['Move earlier', 'Avancer', 'نقل إلى الأعلى'],
+  next: ['Move later', 'Reculer', 'نقل إلى الأسفل'],
+  saved: ['Layout saved.', 'Disposition enregistrée.', 'تم حفظ التخطيط.'],
+  languageFailed: ['Could not save language. Try again.', 'Impossible d’enregistrer la langue. Réessayez.', 'تعذّر حفظ اللغة. حاول مرة أخرى.'],
+  unavailable: ['Unavailable', 'Indisponible', 'غير متاح'],
+  planned: ['This feature will be available in a later release.', 'Cette fonction sera disponible dans une prochaine version.', 'ستتوفر هذه الميزة في إصدار لاحق.'],
+  noContent: ['No verified content is available for today in this language.', 'Aucun contenu vérifié n’est disponible aujourd’hui dans cette langue.', 'لا يتوفر محتوى موثّق لهذا اليوم بهذه اللغة.'],
+  unavailableContent: ['This content is unavailable in the selected language.', 'Ce contenu est indisponible dans la langue sélectionnée.', 'هذا المحتوى غير متاح باللغة المحددة.'],
+  noStreak: ['No current streak is recorded for today.', 'Aucune série en cours n’est enregistrée pour aujourd’hui.', 'لم تُسجّل مواظبة جارية لهذا اليوم.'],
+  days: ['days', 'jours', 'أيام'],
+  copticDate: ['Coptic', 'Copte', 'قبطي'],
+  gregorian: ['Gregorian', 'Grégorien', 'ميلادي'],
+  noGoals: ['No daily goals are scheduled.', 'Aucun objectif quotidien n’est prévu.', 'لا توجد أهداف يومية مجدولة.'],
+  interests: ['Your spiritual interests', 'Vos intérêts spirituels', 'اهتماماتك الروحية'],
+  editInterests: ['Edit interests in settings', 'Modifier les intérêts dans les paramètres', 'تعديل الاهتمامات في الإعدادات'],
+  read: ['Open reading', 'Ouvrir la lecture', 'فتح القراءة'],
+  aboutText: ['Faith It is a Coptic Orthodox spiritual companion.', 'Faith It vous accompagne dans votre vie spirituelle copte orthodoxe.', 'تطبيق Faith It رفيق روحي قبطي أرثوذكسي.'],
+  helpText: ['Use More to explore Faith It. Customize your shortcuts and dashboard under Settings.', 'Utilisez Plus pour explorer Faith It. Personnalisez les raccourcis et le tableau de bord dans les paramètres.', 'استخدم المزيد لاستكشاف Faith It. خصّص اختصاراتك ولوحة التحكم من الإعدادات.'],
+  retry: ['Try again', 'Réessayer', 'حاول مرة أخرى'],
+  unavailableData: ['Could not load this page. Try again when connected.', 'Impossible de charger cette page. Réessayez une fois connecté.', 'تعذّر تحميل هذه الصفحة. حاول مجددًا عند الاتصال.'],
+} as const;
+
+export function shellCopy(locale: Locale) {
+  const index = ({ en: 0, fr: 1, ar: 2 } as const)[locale];
+  return {
+    label: (key: keyof typeof labels) => labels[key][index],
+    feature: (key: Feature) => destinations[key][index],
+    group: (key: keyof typeof groups) => groups[key][index],
+    menuFeature(key: Feature) { return key === 'bible' || key === 'prayer' ? navAliases[key][index] : destinations[key][index]; },
+    widget(key: Widget) { return key === 'streak' || key === 'goals' ? destinations[key][index] : widgetNames[key]![index]; },
+    notification: (key: keyof typeof templates) => templates[key][index],
+  };
+}
+export type ShellCopy = ReturnType<typeof shellCopy>;

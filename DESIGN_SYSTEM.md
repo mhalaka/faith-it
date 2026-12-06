@@ -52,3 +52,9 @@ Appearance defaults to Automatic and follows the operating-system color scheme. 
 Run `npm run dev:web` and open `/design-system` on the Vite URL. Use the Language and Appearance controls to examine the same interactive samples across locales and palettes. The production build excludes the gallery code and returns `404` for the path.
 
 Validation covers four palettes with 20 semantic contrast pairs per palette, axe checks, keyboard focus, form feedback, menu and tab behavior, reading script loading, and RTL layouts at 320, 768 and 1440 pixels. The public shell is also verified with an installed service worker while offline. [Testing](TESTING.md)
+
+## Authenticated shell patterns
+
+The signed-in header groups profile, settings and language behind one account control. Four shortcuts surround the fixed circular More control at mobile and tablet widths. Navigation shifts to a rail at `58rem` and widens to a labeled sidebar at `76rem`. The dashboard becomes a two-column grid at `42rem`. Positioning follows logical direction so Arabic mirrors the shortcut order and rail.
+
+The floating More panel uses a native dialog with Escape and focus restoration. Dashboard reorder controls offer both drag-and-drop and labeled move buttons with an announced position. CSS transitions respect the existing reduced-motion token. On in-app navigation, focus moves to the new heading or the search field. [Shell styles](src/web/shell/shell.css) · [Testing](TESTING.md)

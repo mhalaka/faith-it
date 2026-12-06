@@ -38,3 +38,7 @@ kind,slug,language,version,sourceKey,sourceLocator,title,body
 ```
 
 Source keys and revision numbers are immutable. An identical retry reuses the existing revision. A correction needs a new revision and a changed rights record needs a new source key. Advance a draft through theological review and approval before publishing. PostgreSQL records the event, claimed reviewer, database login and evidence reference. The operator role cannot edit or delete the history. Revoking a source disables reads of current publications based on it without silently falling back to an older revision. Reads check `display`, `offline`, `share`, `audio` and `ai_retrieval` independently. [Database](DATABASE.md) · [Maintenance](MAINTENANCE.md)
+
+## Daily dashboard records
+
+Submit a separate reviewed catalog item for each display language and Gregorian civil date. Use `bible/daily-verse-YYYY-MM-DD`, `calendar/daily-observance-YYYY-MM-DD`, or `saint/saint-of-the-day-YYYY-MM-DD` as the kind and slug. The title, body, source locator, edition and attribution come from the current publication and its registered source. The established import, theological review, approval and publication workflow applies. A record appears only while the source has current display rights. Missing translations and missing or revoked records produce an unavailable state. Production still needs approved dated material.

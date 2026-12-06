@@ -22,3 +22,7 @@ Set the Supabase Site URL to `APP_ORIGIN` and allow the exact `APP_ORIGIN/auth/c
 | Passkeys | Enable passkeys in Supabase, configure the final domain as the WebAuthn RP ID and add the exact HTTPS origin. Set `AUTH_PASSKEYS=true` after the provider configuration is confirmed. Changing the RP ID breaks existing passkeys. The provider API currently requires explicit experimental opt-in. [Supabase passkeys](https://supabase.com/docs/guides/auth/passkeys) |
 
 Use the Supabase project's `/auth/v1/callback` provider redirect when registering Google, Apple or Microsoft with their provider. The provider then hands the browser back to the separate Faith It `/auth/callback` route. Validate verification mail, passwordless mail, recovery, TOTP, account deletion, and each enabled external sign-in flow against the actual HTTPS origin before enabling production registrations.
+
+## Application shell smoke test
+
+Apply migration `008_application_shell.sql` before starting the shell build. Verify that a direct link to `/app/notifications` redirects an anonymous visitor to sign-in and resumes after authentication. Confirm that an account can save a layout, switch language and search a reviewed display-authorized title. Keep daily widgets in their documented empty states until authorized daily issues are published. [Content sources](CONTENT_SOURCES.md)

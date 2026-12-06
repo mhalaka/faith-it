@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { readConfig } from '../../src/server/config.ts';
 import { createPool, databaseReady, withAccount } from '../../src/server/database.ts';
 import { importDrafts, readPublished, recordReview, registerSources, revokeSource } from '../../src/server/content/repository.ts';
+import { readContent, searchContent } from '../../src/server/shell/store.ts';
 import type { Draft, Source } from '../../src/server/content/validation.ts';
 import { accountId } from '../../src/shared/identity.ts';
 
@@ -87,7 +88,7 @@ test('content import and publication preserve provenance, revisions and independ
   await registerSources(editor, [source]);
   await assert.rejects(registerSources(editor, [{ ...source, edition: 'Changed under the same key' }]), /different metadata/);
   const draft: Draft = { kind: 'book', slug, language: 'en', version: 1, sourceKey: key, sourceLocator: 'Fixture paragraph 1',
-    title: 'Workflow fixture', body: 'Text created for the automated publication test.' };
+    title: `Workflow ${slug}`, body: 'Text created for the automated publication test.' };
   const draftFile = join(workspace, 'draft.json');
   await writeFile(draftFile, JSON.stringify(draft));
   const initial = (await importDrafts(editor, [draft]))[0]!;
@@ -95,6 +96,7 @@ test('content import and publication preserve provenance, revisions and independ
   await assert.rejects(importDrafts(editor, [{ ...draft, body: 'Changed under an existing revision' }]), /different content/);
   await assert.rejects(importDrafts(editor, [{ ...draft, version: 4, language: 'fr' }]), { code: '23503' });
   assert.equal(await readPublished(runtime, draft, 'display'), null);
+  assert.deepEqual(await searchContent(runtime, 'en', slug), []);
   await assert.rejects(runtime.query('SELECT body FROM catalog.versions'), { code: '42501' });
 
   const record = (versionId: string, stage: 'theological_review' | 'approved' | 'published') =>
@@ -106,6 +108,9 @@ test('content import and publication preserve provenance, revisions and independ
   await record(initial.version_id, 'published');
   const display = await readPublished(runtime, draft, 'display');
   assert.equal(display?.source_key, key);
+  assert.deepEqual(await searchContent(runtime, 'en', slug), [{ kind: 'book', slug, title: draft.title, edition: source.edition }]);
+  assert.deepEqual(await searchContent(runtime, 'fr', slug), []);
+  assert.equal((await readContent(runtime, 'book', slug, 'en'))?.body, draft.body);
   assert.equal(display?.edition, source.edition);
   assert.equal(display?.source_locator, draft.sourceLocator);
   assert.equal(display?.attribution, source.attribution);
@@ -116,7 +121,7 @@ test('content import and publication preserve provenance, revisions and independ
   await writeFile(batchFile, [
     'kind,slug,language,version,sourceKey,sourceLocator,title,body',
     `book,${slug},en,2,${deniedKey},Fixture 2,Restricted revision,An unpublished fixture.`,
-    `book,${slug},en,3,${independentKey},Fixture 3,Updated revision,A fixture with different rights.`,
+    `book,${slug},en,3,${independentKey},Fixture 3,Updated revision ${slug},A fixture with different rights.`,
   ].join('\n'));
   const batch = (await runContent('import', batchFile)).stdout;
   const [denied, next]: [{ version_id: string }, { version_id: string }] = JSON.parse(batch);
@@ -127,7 +132,10 @@ test('content import and publication preserve provenance, revisions and independ
   await runContent('transition', next.version_id, 'published', 'Test publisher', 'Automated workflow');
   assert.equal((await readPublished(runtime, draft, 'display'))?.version, 3);
   assert.equal(await readPublished(runtime, draft, 'offline'), null);
+  assert.deepEqual(await searchContent(runtime, 'en', slug), [{ kind: 'book', slug, title: `Updated revision ${slug}`, edition: future.edition }]);
   assert.equal(await revokeSource(editor, independentKey), true);
+  assert.equal(await readContent(runtime, 'book', slug, 'en'), null);
+  assert.deepEqual(await searchContent(runtime, 'en', slug), []);
   assert.equal(await readPublished(runtime, draft, 'display'), null);
   await assert.rejects(editor.query('UPDATE catalog.versions SET body = $1 WHERE version_id = $2', ['Mutated revision', next.version_id]), { code: '42501' });
 });

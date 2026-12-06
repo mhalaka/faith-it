@@ -1,6 +1,6 @@
 # Faith It
 
-Faith It is a Coptic Orthodox spiritual companion for the web. Phase 1 provides the public English, French and Arabic entry page, versioned API foundations, a PostgreSQL schema and an operator-only content review workflow.
+Faith It is a Coptic Orthodox spiritual companion for the web. The web app provides a localized Midnight & Gold interface, verified accounts and an authenticated dashboard. PostgreSQL stores personal layout preferences, and the protected content workflow governs what the dashboard and search can display.
 
 ## Start locally
 
@@ -17,7 +17,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:3000`. GoTrue supplies local authentication. Open `http://127.0.0.1:54324` to view verification, passwordless and recovery emails in Mailpit. Open email links in the same browser session and use `localhost` for WebAuthn. Published development ports bind to loopback. The generated `.env.auth` is ignored by Git. [Provider activation](DEPLOYMENT.md)
+Open `http://localhost:3000`. GoTrue supplies local authentication. Open `http://127.0.0.1:54324` to view verification, passwordless and recovery emails in Mailpit. Open email links in the same browser session and use `localhost` for WebAuthn. After signing in, choose **Customize layout** on Home to edit shortcuts and widgets. Development database and identity ports bind to loopback. The generated `.env.auth` is ignored by Git. [Provider activation](DEPLOYMENT.md)
 
 For hot reload, run `npm run dev:api` and `npm run dev:web` in separate terminals with the default API port. The frontend prints its local URL and proxies `/api` to port 3000. Use the production build to exercise the service worker.
 

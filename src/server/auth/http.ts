@@ -3,7 +3,9 @@ import type { VerifyPasskeyAuthenticationParams, VerifyPasskeyRegistrationParams
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { accountSettings, email, otp, password, socialProviders } from '../../shared/account.ts';
+import { catalogKey, daySchema, safeAppDestination, shellChanges } from '../../shared/shell.ts';
 import { withAccount } from '../database.ts';
+import { markInboxRead, readContent, readInbox, readShell, saveShellPreferences, searchContent, shellPreferences } from '../shell/store.ts';
 import { profilePhoto, readAccount, sanitizePhoto, saveAccount, savePhoto, skipOnboarding } from './account.ts';
 import type { AuthConfig } from './config.ts';
 import { offlineGrant, seal, unseal } from './crypto.ts';
@@ -11,9 +13,10 @@ import { provider, providerSession, verifiedFactors } from './provider.ts';
 import { AuthUnavailable, deviceLabel, sessions, type ActiveSession } from './sessions.ts';
 
 const localeSchema = z.enum(['en', 'fr', 'ar']);
-const messageBody = z.object({ email, locale: localeSchema.default('en') });
+const nextSchema = z.string().max(768).optional();
+const messageBody = z.object({ email, locale: localeSchema.default('en'), next: nextSchema });
 const flowShape = z.object({ kind: z.enum(['register', 'magic', 'recovery', 'oauth']), locale: localeSchema,
-  expires: z.number(), storage: z.record(z.string(), z.string()) });
+  expires: z.number(), storage: z.record(z.string(), z.string()), next: z.string().nullable().optional() });
 const webAuthnCredential = z.object({ id: z.string(), rawId: z.base64url(), type: z.literal('public-key'),
   clientExtensionResults: z.record(z.string(), z.json()), authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional() });
 const assertion = z.object({ challengeId: z.uuid(), credential: webAuthnCredential.extend({
@@ -72,8 +75,8 @@ export function authentication(config: AuthConfig, pool: Pool) {
     return false;
   }
 
-  function setFlow(reply: FastifyReply, kind: z.infer<typeof flowShape>['kind'], locale: z.infer<typeof localeSchema>, storage: Map<string, string>) {
-    const pending = { kind, locale, expires: Date.now() + 15 * 60_000, storage: Object.fromEntries(storage) };
+  function setFlow(reply: FastifyReply, kind: z.infer<typeof flowShape>['kind'], locale: z.infer<typeof localeSchema>, storage: Map<string, string>, next?: string) {
+    const pending = { kind, locale, expires: Date.now() + 15 * 60_000, storage: Object.fromEntries(storage), next: safeAppDestination(next) };
     reply.setCookie(flowName, seal(pending, config.sessionKey, flowName).toString('base64url'), { ...cookieOptions, maxAge: 900 });
   }
 
@@ -94,7 +97,9 @@ export function authentication(config: AuthConfig, pool: Pool) {
       const active = await store.issue(data.session, deviceLabel(request.headers['user-agent']), flow.kind === 'recovery');
       if (!active) return reply.redirect(authPath('link-error', language));
       sessionReply(reply, active);
-      return reply.redirect(active.scope === 'full' ? `/app?lang=${language}` : authPath(active.scope, language));
+      const next = safeAppDestination(flow.next);
+      if (active.scope === 'full') return reply.redirect(`${next ?? '/app'}${next?.includes('?') ? '&' : '?'}lang=${language}`);
+      return reply.redirect(`${authPath(active.scope, language)}${next ? `&next=${encodeURIComponent(next)}` : ''}`);
     } catch {
       return reply.redirect(authPath('link-error', language));
     }
@@ -134,7 +139,7 @@ export function authentication(config: AuthConfig, pool: Pool) {
         const status = result.error.status ?? 503;
         return reply.code(status === 429 ? 429 : status >= 500 ? 503 : 400).send({ code: 'EMAIL_REQUEST_FAILED' });
       }
-      setFlow(reply, 'register', input.locale, storage);
+      setFlow(reply, 'register', input.locale, storage, input.next);
       return reply.code(202).send({ status: 'check-email' });
     });
 
@@ -150,20 +155,20 @@ export function authentication(config: AuthConfig, pool: Pool) {
         if (status === 429 || status >= 500) {
           return reply.code(status === 429 ? 429 : 503).send({ code: 'EMAIL_REQUEST_FAILED' });
         }
-        setFlow(reply, kind, input.locale, storage);
+        setFlow(reply, kind, input.locale, storage, input.next);
         return reply.code(202).send({ status: 'check-email' });
       });
     }
 
     app.post('/auth/oauth', limited, async (request, reply) => {
-      const input = z.object({ provider: z.enum(socialProviders), locale: localeSchema.default('en') }).parse(request.body);
+      const input = z.object({ provider: z.enum(socialProviders), locale: localeSchema.default('en'), next: nextSchema }).parse(request.body);
       if (!config.providers.includes(input.provider)) return reply.code(404).send({ code: 'PROVIDER_DISABLED' });
       const storage = new Map<string, string>();
       const result = await provider(config, storage).signInWithOAuth({ provider: input.provider, options: {
         redirectTo: callbackUrl, skipBrowserRedirect: true, scopes: input.provider === 'azure' ? 'email' : undefined,
       } });
       if (result.error || !result.data.url) throw new AuthUnavailable('Provider unavailable');
-      setFlow(reply, 'oauth', input.locale, storage);
+      setFlow(reply, 'oauth', input.locale, storage, input.next);
       return { url: result.data.url };
     });
 
@@ -218,6 +223,42 @@ export function authentication(config: AuthConfig, pool: Pool) {
         return { state: entered.scope };
       });
     }
+
+    app.get('/shell', async (request, reply) => {
+      const active = await requireScope(request, reply);
+      if (!active) return;
+      const { lang, day } = z.object({ lang: localeSchema, day: daySchema }).parse(request.query);
+      return readShell(pool, active.ownerId, lang, day);
+    });
+    app.patch('/shell/preferences', async (request, reply) => {
+      const active = await requireScope(request, reply);
+      if (!active) return;
+      await saveShellPreferences(pool, active.ownerId, shellChanges.parse(request.body));
+      return reply.code(204).send();
+    });
+    app.get('/shell/search', limited, async (request, reply) => {
+      if (!await requireScope(request, reply)) return;
+      const { lang, q } = z.object({ lang: localeSchema, q: z.string().trim().min(2).max(120) }).parse(request.query);
+      return searchContent(pool, lang, q);
+    });
+    app.get('/shell/content/:kind/:slug', async (request, reply) => {
+      if (!await requireScope(request, reply)) return;
+      const { kind, slug } = catalogKey.parse(request.params);
+      const { lang } = z.object({ lang: localeSchema }).parse(request.query);
+      const content = await readContent(pool, kind, slug, lang);
+      return content ?? reply.code(404).send({ code: 'NOT_FOUND' });
+    });
+    app.get('/shell/notifications', async (request, reply) => {
+      const active = await requireScope(request, reply);
+      if (!active) return;
+      return withAccount(pool, active.ownerId, (db) => readInbox(db, active.ownerId));
+    });
+    app.patch('/shell/notifications/:id', async (request, reply) => {
+      const active = await requireScope(request, reply);
+      if (!active) return;
+      const { id } = z.object({ id: z.uuid() }).parse(request.params);
+      return await markInboxRead(pool, active.ownerId, id) ?? reply.code(404).send({ code: 'NOT_FOUND' });
+    });
 
     app.get('/account', async (request, reply) => {
       const active = await requireScope(request, reply);
@@ -353,9 +394,13 @@ export function authentication(config: AuthConfig, pool: Pool) {
     app.get('/account/export', async (request, reply) => {
       const active = await requireScope(request, reply);
       if (!active) return;
-      const [account, photo, devices] = await Promise.all([readAccount(pool, active.ownerId), profilePhoto(pool, active.ownerId), store.list(active)]);
+      const [account, photo, devices, layout, notifications] = await Promise.all([
+        readAccount(pool, active.ownerId), profilePhoto(pool, active.ownerId), store.list(active),
+        withAccount(pool, active.ownerId, (db) => shellPreferences(db, active.ownerId)),
+        withAccount(pool, active.ownerId, (db) => readInbox(db, active.ownerId)),
+      ]);
       return reply.header('content-disposition', 'attachment; filename="faith-it-account.json"').send({
-        version: 1, exportedAt: new Date().toISOString(), email: active.access.email, account, devices,
+        version: 1, exportedAt: new Date().toISOString(), email: active.access.email, account, devices, layout, notifications,
         photo: photo ? { type: 'image/webp', base64: photo.toString('base64') } : null,
       });
     });

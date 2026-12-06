@@ -10,9 +10,9 @@ export class RequestError extends Error {
   }
 }
 
-export async function request<T = void>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function request<T = void>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
-    method, credentials: 'same-origin', cache: 'no-store',
+    method, signal, credentials: 'same-origin', cache: 'no-store',
     headers: data === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: data === undefined ? undefined : JSON.stringify(data),
   });

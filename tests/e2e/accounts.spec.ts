@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readConfig } from '../../src/server/config.ts';
 import { createPool } from '../../src/server/database.ts';
@@ -59,6 +60,8 @@ async function signIn(page: Page, email: string, password = initialPassword) {
 }
 
 async function signOut(page: Page) {
+  const menu = page.getByRole('button', { name: 'Account and language' });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open Faith It' })).toBeVisible();
   expect((await page.request.get('/api/v1/account')).status()).toBe(401);
@@ -257,4 +260,140 @@ test('a real WebAuthn ceremony signs in through the configured passkey provider'
   await page.goto('/auth?lang=en');
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
   await expect(page.getByRole('heading', { name: 'Welcome to Faith It' })).toBeVisible();
+});
+
+test('application shell protects and resumes deep links with accessible adaptive navigation', async ({ page }) => {
+  const email = address();
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/app/katameros?lang=en');
+  await expect(page).toHaveURL(/\/auth\?.*next=%2Fapp%2Fkatameros/);
+  expect((await page.request.get('/api/v1/shell?lang=en&day=2026-12-06')).status()).toBe(401);
+  expect((await page.request.get('/api/v1/shell/search?lang=en&q=bible')).status()).toBe(401);
+
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await page.getByLabel('Email address').fill(email);
+  await page.getByLabel('New password').fill(initialPassword);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await expect(page.getByText(/check your email and open the link/)).toBeVisible();
+  await page.goto(await emailLink(email, 'signup'));
+  await expect(page).toHaveURL(/\/app\/onboarding.*next=%2Fapp%2Fkatameros/);
+  await page.getByRole('button', { name: 'Skip setup' }).click();
+  await expect(page.getByRole('heading', { name: 'Katameros' })).toBeVisible();
+  await expect(page.getByText('This feature will be available in a later release.')).toBeVisible();
+
+  const nav = page.getByRole('navigation', { name: 'App navigation' });
+  expect(await nav.locator('li').allTextContents()).toEqual(['Home', 'Bible', 'More', 'Prayer', 'Journal']);
+  const more = nav.getByRole('button', { name: 'More' });
+  const bounds = (await more.boundingBox())!;
+  expect(Math.abs(bounds.x + bounds.width / 2 - 160)).toBeLessThan(2);
+  await more.focus();
+  await page.keyboard.press('Enter');
+  const overlay = page.getByRole('dialog', { name: 'More' });
+  for (const title of ['Scripture', 'Prayer and Worship', 'Coptic Life', 'Spiritual Growth', 'Resources', 'Fellowship', 'Support']) {
+    await expect(overlay.getByRole('heading', { name: title })).toBeVisible();
+  }
+  expect((await new AxeBuilder({ page }).include('.shell-more-dialog').analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await nav.getByRole('link', { name: 'Journal' }).click();
+  await expect(page.getByRole('heading', { name: 'Journal' })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Katameros' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Katameros' })).toBeVisible();
+  await page.getByRole('link', { name: 'Faith It', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome to Faith It' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today’s dates' })).toBeVisible();
+  await expect(page.locator('[data-widget="dates"] time')).toHaveCount(2);
+  await expect(page.getByText('No current streak is recorded for today.')).toBeVisible();
+  expect((await new AxeBuilder({ page }).exclude('.shell-ornament').analyze()).violations).toEqual([]);
+  const loadWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await loadWidth()).toBe(320);
+
+  await page.getByRole('button', { name: 'Account and language' }).click();
+  await page.getByRole('button', { name: 'العربية' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  const rtl = page.getByRole('navigation', { name: 'التنقل في التطبيق' });
+  const home = (await rtl.getByRole('link', { name: 'الرئيسية' }).boundingBox())!;
+  const bible = (await rtl.getByRole('link', { name: 'الكتاب المقدس' }).boundingBox())!;
+  expect(home.x).toBeGreaterThan(bible.x);
+  expect(await loadWidth()).toBe(320);
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(rtl).toHaveCSS('position', 'fixed');
+  expect(await loadWidth()).toBe(768);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(rtl).toHaveCSS('position', 'sticky');
+  expect(await loadWidth()).toBe(1440);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await rtl.getByRole('button', { name: 'المزيد' }).click();
+  await expect(page.getByRole('dialog', { name: 'المزيد' })).toHaveCSS('animation-duration', '0s');
+});
+
+test('dashboard and shortcuts persist across sessions while personal rows stay isolated', async ({ page, browser }) => {
+  const email = address();
+  await register(page, email);
+  await skip(page);
+  const fixtures = createPool(readConfig('migration').database);
+  let owner: string | undefined;
+  try {
+    // Resolve the real local session before creating private, test-only domain records.
+    const cookie = (await page.context().cookies()).find(({ name }) => name === 'faith_session')!;
+    const digest = createHash('sha256').update(cookie.value).digest('hex');
+    owner = (await fixtures.query<{ owner_id: string }>('SELECT owner_id FROM faith.account_sessions WHERE encode(token_hash, \'hex\') = $1', [digest])).rows[0]!.owner_id;
+    const day = await page.evaluate(() => {
+      const now = new Date();
+      return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+    });
+    await fixtures.query("INSERT INTO faith.streaks (owner_id, activity_kind, current_length, longest_length, last_qualifying_day) VALUES ($1, 'overall', 4, 5, $2)", [owner, day]);
+    await fixtures.query("INSERT INTO faith.goals (owner_id, activity_kind, title, schedule, target_count) VALUES ($1, 'reading', 'Private test goal', '{\"frequency\":\"daily\"}', 2)", [owner]);
+    const sent = await fixtures.query<{ id: string }>(`INSERT INTO faith.notifications (owner_id, category, template_key, due_at, sent_at)
+      VALUES ($1, 'reminder', 'reading-reminder', now(), now()), ($1, 'reminder', 'prayer-reminder', now() + interval '1 day', NULL)
+      RETURNING id`, [owner]);
+    const notificationId = sent.rows[0]!.id;
+    await page.reload();
+    await expect(page.locator('[data-widget="streak"] strong')).toHaveText('4');
+    await expect(page.getByText('Private test goal')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Customize layout' }).click();
+    const shortcuts = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Navigation shortcuts' }) });
+    await shortcuts.getByLabel('Shortcut 2').selectOption('calendar');
+    await shortcuts.getByRole('button', { name: 'Save changes' }).click();
+    await expect(shortcuts.getByText('Layout saved.')).toBeVisible();
+    const widgets = page.locator('form').filter({ has: page.getByRole('heading', { name: 'Dashboard widgets' }) });
+    await widgets.getByRole('button', { name: 'Move earlier — Spiritual streak' }).focus();
+    await page.keyboard.press('Enter');
+    await widgets.getByRole('checkbox', { name: 'Daily Bible verse' }).uncheck();
+    await widgets.getByRole('button', { name: 'Save changes' }).click();
+    await expect(widgets.getByText('Layout saved.')).toBeVisible();
+    await signOut(page);
+    await signIn(page, email);
+    await expect(page.locator('.shell-nav')).toContainText('Coptic calendar');
+    await expect(page.locator('.shell-widgets > :first-child')).toHaveAttribute('data-widget', 'streak');
+    await expect(page.locator('[data-widget="verse"]')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Notifications · Unread' }).click();
+    await expect(page.getByRole('heading', { name: 'Reading reminder' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Prayer reminder' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mark as read' }).click();
+    await expect(page.getByRole('link', { name: 'Notifications', exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Search', exact: true }).click();
+    await page.getByRole('searchbox').fill('Private test goal');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByText('No results found.')).toBeVisible();
+    const context = await browser.newContext({ baseURL: origin });
+    try {
+      const other = await context.newPage();
+      await register(other, address());
+      await skip(other);
+      await expect(other.locator('.shell-nav')).toContainText('Bible');
+      await expect(other.getByText('Private test goal')).toHaveCount(0);
+      expect((await other.request.patch(`/api/v1/shell/notifications/${notificationId}`, { headers })).status()).toBe(404);
+    } finally { await context.close(); }
+  } finally {
+    try { if (owner) await fixtures.query('DELETE FROM faith.users WHERE id = $1', [owner]); }
+    finally { await fixtures.end(); }
+  }
 });

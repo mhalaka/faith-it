@@ -7,6 +7,7 @@ import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import type { Pool } from 'pg';
 import { ZodError } from 'zod';
+import { safeAppDestination, shellPath } from '../shared/shell.ts';
 import type { AuthConfig } from './auth/config.ts';
 import { authentication } from './auth/http.ts';
 import { AuthUnavailable } from './auth/sessions.ts';
@@ -55,7 +56,7 @@ export async function buildApp({ pool, assets, logger = false, production = fals
     api.get('/ready', { schema: { response: { 200: healthSchema, 503: healthSchema } } }, async (_request, reply) => {
       try {
         const [database, identity] = await Promise.all([databaseReady(pool), authConfig ? Promise.all([
-          pool.query<{ ready: boolean }>("SELECT to_regclass('faith.account_sessions') IS NOT NULL AS ready"),
+          pool.query<{ ready: boolean }>("SELECT to_regclass('faith.account_sessions') IS NOT NULL AND to_regclass('faith.notifications_inbox') IS NOT NULL AS ready"),
           fetch(`${authConfig.issuer}/health`, { headers: { apikey: authConfig.publicKey }, signal: AbortSignal.timeout(3_000) }),
         ]).then(([schema, provider]) => !!schema.rows[0]?.ready && provider.ok) : true]);
         if (database && identity) return { status: 'ready' };
@@ -74,7 +75,7 @@ export async function buildApp({ pool, assets, logger = false, production = fals
   if (assets) {
     const shell = () => readFile(join(assets, 'index.html'), 'utf8');
     app.get('/auth', async (_request, reply) => reply.header('cache-control', noStore).type('text/html').send(await shell()));
-    for (const path of ['/app', '/app/onboarding', '/app/profile', '/app/settings']) {
+    for (const path of ['/app', '/app/*']) {
       app.get(path, async (request, reply) => {
         reply.header('cache-control', noStore);
         const session = await auth?.getSession(request);
@@ -82,8 +83,10 @@ export async function buildApp({ pool, assets, logger = false, production = fals
           auth?.clearOfflineMarker(reply);
           const query = request.query as { lang?: string };
           const lang = query.lang === 'fr' || query.lang === 'ar' ? query.lang : 'en';
-          return reply.redirect(`/auth?view=${session?.scope ?? 'login'}&lang=${lang}`);
+          const next = safeAppDestination(request.url);
+          return reply.redirect(`/auth?view=${session?.scope ?? 'login'}&lang=${lang}${next && next !== '/app' ? `&next=${encodeURIComponent(next)}` : ''}`);
         }
+        if (!shellPath(request.url.split('?')[0] ?? '')) return reply.code(404).send({ code: 'NOT_FOUND' });
         return reply.type('text/html').send(await shell());
       });
     }

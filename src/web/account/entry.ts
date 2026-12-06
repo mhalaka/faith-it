@@ -1,16 +1,15 @@
 import './account.css';
+import { safeAppDestination } from '../../shared/shell.ts';
 import type { Account } from '../../shared/account.ts';
 import { button } from '../design-system/controls.ts';
 import { element } from '../design-system/dom.ts';
-import { navigation } from '../design-system/navigation.ts';
 import { notice } from '../design-system/surfaces.ts';
-import type { Locale } from '../i18n/locales.ts';
+import { localeFromTag, type Locale } from '../i18n/locales.ts';
 import { request, RequestError } from './api.ts';
 import { enter, showAuth, type AuthState } from './auth-view.ts';
 import { accountCopy } from './copy.ts';
 import { completeLogout, forgetOffline, logoutPending, markLogout, offlineAllowed, rememberOffline } from './offline.ts';
-import { securityPanels } from './security-view.ts';
-import { photoPanel, settingsForm } from './settings-view.ts';
+import { settingsForm } from './settings-view.ts';
 import { accountUrl, feedback, link, panel, showError } from './ui.ts';
 
 export async function settleLogout() {
@@ -68,7 +67,7 @@ export async function routeAccount(locale: Locale) {
     if (error instanceof RequestError && error.status === 401) {
       await forgetOffline();
       const status = await request<{ state: AuthState }>('/auth/session').catch(() => null);
-      enter(status?.state ?? 'anonymous', locale);
+      enter(status?.state ?? 'anonymous', locale, `${location.pathname}${location.search}`);
       return;
     }
     if (!(error instanceof RequestError) && await offlineAllowed()) {
@@ -84,26 +83,22 @@ export async function routeAccount(locale: Locale) {
   }
 
   void rememberOffline(account.offline);
-  const path = location.pathname;
-  if (path === '/app' && !account.onboardingComplete) {
-    location.replace(accountUrl('/app/onboarding', locale));
+  const url = new URL(location.href);
+  if (!localeFromTag(url.searchParams.get('lang')) && account.settings.language !== locale) {
+    url.searchParams.set('lang', account.settings.language);
+    location.replace(url);
     return;
   }
-  const nav = navigation(copy.app, [
-    { label: copy.home, href: accountUrl('/app', locale) },
-    { label: copy.profile, href: accountUrl('/app/profile', locale) },
-    { label: copy.settings, href: accountUrl('/app/settings', locale) },
-  ]);
-  for (const anchor of nav.querySelectorAll('a')) if (anchor.pathname === path) anchor.setAttribute('aria-current', 'page');
-  const top = element('div', 'account-nav');
-  top.append(nav, logoutButton(locale));
-
-  if (path === '/app/onboarding') main.replaceChildren(top, settingsForm(account, locale, 'onboarding'));
-  else if (path === '/app/profile') main.replaceChildren(top, settingsForm(account, locale, 'profile'), photoPanel(locale, account.hasPhoto));
-  else if (path === '/app/settings') main.replaceChildren(top, settingsForm(account, locale, 'settings'), ...securityPanels(locale, account.canDelete));
-  else {
-    const identity = element('p', 'fi-muted', account.settings.displayName || account.email);
-    identity.dir = 'auto';
-    main.replaceChildren(top, panel(copy.welcome, [identity, link(copy.settings, accountUrl('/app/settings', locale))], 'h1'));
+  const path = location.pathname;
+  if (path !== '/app/onboarding' && !account.onboardingComplete) {
+    const next = safeAppDestination(`${path}${location.search}`);
+    location.replace(accountUrl(`/app/onboarding${next && next !== '/app' ? `?next=${encodeURIComponent(next)}` : ''}`, locale));
+    return;
   }
+  if (path === '/app/onboarding') {
+    main.replaceChildren(settingsForm(account, locale, 'onboarding'), logoutButton(locale));
+    return;
+  }
+  const { mountShell } = await import('../shell/shell.ts');
+  mountShell(main, account, locale, logoutButton(locale));
 }

@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-Phase 1 is on `main` at `ab26cd4`. The requested sequence delivered Midnight & Gold as Phase 2 and accounts as Phase 3. The original [roadmap](ROADMAP.md) lists accounts under Phase 2 and groups the design system with the full application shell under Phase 3. The [master specification](PROJECT_SPEC.md) and roadmap retain their original scope.
+Phase 1 is on `main` at `ab26cd4`. The requested sequence delivered Midnight & Gold as Phase 2, accounts as Phase 3, and the authenticated shell and dashboard as Phase 4. The original [roadmap](ROADMAP.md) lists accounts under Phase 2 and groups the design system with the shell and dashboard under Phase 3. The [master specification](PROJECT_SPEC.md) and roadmap retain their original scope.
 
 Mark a checkbox when its relevant acceptance criteria have been verified. Record the evidence or linked change alongside the item. Keep incomplete work unchecked and add any dependency to the blocked checklist with the affected feature and the condition needed to unblock it.
 
@@ -44,6 +44,18 @@ The production build, lint and type checks, eight Node tests, two database tests
 
 Local verification passed 8 Node tests, 2 PostgreSQL tests and 11 Chromium tests against GoTrue and Mailpit. Lint, type checking, the production build, the dependency audit and the Gitleaks scan passed. Hosted providers and production mail delivery need configuration and go-live verification. Offline access currently provides the generic app shell and local appearance controls.
 
+### Requested Phase 4 milestone — Authenticated shell and dashboard
+
+- [x] Adaptive signed-in navigation with four account-level shortcuts, the circular More menu and seven feature groups. Header access includes Home, streak, search, notifications, profile, settings and language.
+- [x] Protected deep links survive sign-in and onboarding. In-app navigation updates browser history, focus and titles. Reduced motion applies to transitions and dialogs.
+- [x] Reorder and toggle widgets by account with drag and keyboard controls. Read real daily goals, recorded streaks and user preferences. Format Gregorian and Coptic civil dates for the device's local day.
+- [x] Search localized feature names and authorized published titles. Load daily verse, observance and saint content only from current display-authorized publications with attribution.
+- [x] Owner-scoped notification inbox with unread indicator and persisted read state. Generic notification templates keep journal and prayer details out of the inbox.
+
+Local verification passed 8 Node tests, 2 PostgreSQL tests, and 13 Chromium tests, including keyboard navigation, mobile and tablet layouts, Arabic RTL, account isolation and offline regression checks. Lint, type checking and the production build passed. Migration `008` applied and a rerun found the schema current. The dependency audit and Gitleaks scan reported zero findings.
+
+The Bible reader, prayer and journal routes show availability notices. Official daily material needs approved, dated publications. Goal automation and push delivery remain in the corresponding roadmap phases. [Architecture](ARCHITECTURE.md) · [Testing](TESTING.md) · [Content sources](CONTENT_SOURCES.md)
+
 ## Pending by phase
 
 ### Phase 2 — Accounts, profiles, privacy and security
@@ -55,9 +67,10 @@ Local verification passed 8 Node tests, 2 PostgreSQL tests and 11 Chromium tests
 ### Phase 3 — Design system, application shell and home
 
 - [x] Reusable brand identity, design tokens, reading typography, themes and accessibility preferences delivered in the Midnight & Gold milestone.
-- [ ] Responsive navigation, customizable bottom destinations, grouped More menu, header access and language switcher.
-- [ ] Authorized global search with per-account safeguards.
-- [ ] Personalized home widgets, official daily content and contextual links, with per-account visibility and ordering.
+- [x] Responsive navigation, customizable bottom destinations, grouped More menu, header access and language switcher.
+- [x] Feature and published title search with authenticated, channel-specific catalog access.
+- [x] Personalized home widgets, per-account visibility and ordering, and contextual links.
+- [ ] Publish approved daily verse, observance and saint records for live use.
 
 ### Phase 4 — Bible reader, reading plans and memorization
 

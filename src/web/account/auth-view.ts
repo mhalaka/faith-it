@@ -1,4 +1,5 @@
 import { browserSupportsWebAuthn, startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
+import { safeAppDestination } from '../../shared/shell.ts';
 import type { socialProviders } from '../../shared/account.ts';
 import { button, textField } from '../design-system/controls.ts';
 import { element } from '../design-system/dom.ts';
@@ -14,10 +15,15 @@ type Options = { configured: boolean; passkeys: boolean; providers: Provider[] }
 export type AuthState = 'full' | 'mfa' | 'recovery' | 'deletion' | 'anonymous';
 const providerNames: Record<Provider, string> = { google: 'Google', apple: 'Apple', azure: 'Microsoft' };
 
-export function enter(state: AuthState, locale: Locale) {
+function authUrl(view: string, locale: Locale, next: string | null) {
+  return accountUrl(`/auth?view=${view}${next ? `&next=${encodeURIComponent(next)}` : ''}`, locale);
+}
+
+export function enter(state: AuthState, locale: Locale, requested = new URLSearchParams(location.search).get('next')) {
+  const next = safeAppDestination(requested);
   void forgetOffline().finally(() => {
-    if (state === 'full') location.assign(accountUrl('/app', locale));
-    else location.assign(accountUrl(`/auth?view=${state === 'anonymous' ? 'login' : state}`, locale));
+    if (state === 'full') location.assign(accountUrl(next ?? '/app', locale));
+    else location.assign(authUrl(state === 'anonymous' ? 'login' : state, locale, next));
   });
 }
 
@@ -52,6 +58,7 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
   const copy = accountCopy[locale];
   const query = new URLSearchParams(location.search);
   const view = query.get('view') ?? 'login';
+  const next = safeAppDestination(query.get('next'));
   main.classList.add('account-screen', 'account-narrow');
   main.replaceChildren(element('p', 'fi-muted', copy.loading));
 
@@ -87,7 +94,7 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
     submitForm(form, copy.verify, status, copy, locale, async () => {
       enter((await request<{ state: AuthState }>('/auth/mfa', 'POST', { code: code.input.value })).state, locale);
     });
-    main.replaceChildren(panel(copy.totp, [form, link(copy.login, accountUrl('/auth?view=login', locale))], 'h1'));
+    main.replaceChildren(panel(copy.totp, [form, link(copy.login, authUrl('login', locale, next))], 'h1'));
     return;
   }
   if (view === 'recovery') {
@@ -96,7 +103,7 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
     submitForm(form, copy.save, status, copy, locale, async () => {
       await request('/auth/password', 'POST', { password: field.input.value });
       await forgetOffline();
-      location.assign(accountUrl('/auth?view=login&notice=updated', locale));
+      location.assign(`${authUrl('login', locale, next)}&notice=updated`);
     });
     main.replaceChildren(panel(copy.recovery, [form, home], 'h1'));
     return;
@@ -110,7 +117,7 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
   const password = mode === 'register' || mode === 'login' ? passwordInput(copy, mode === 'register') : null;
   if (password) form.append(password.root);
   submitForm(form, password ? copy[mode] : copy.sendLink, status, copy, locale, async () => {
-    const data = { email: address.input.value, locale, password: password?.input.value };
+    const data = { email: address.input.value, locale, next: next ?? undefined, password: password?.input.value };
     if (mode === 'login') {
       enter((await request<{ state: AuthState }>('/auth/login', 'POST', data)).state, locale);
     } else {
@@ -121,13 +128,13 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
 
   const alternatives = element('div', 'account-actions');
   if (mode === 'login') {
-    alternatives.append(link(copy.register, accountUrl('/auth?view=register', locale)),
-      link(copy.recovery, accountUrl('/auth?view=forgot', locale)), link(copy.magic, accountUrl('/auth?view=magic', locale)));
+    alternatives.append(link(copy.register, authUrl('register', locale, next)),
+      link(copy.recovery, authUrl('forgot', locale, next)), link(copy.magic, authUrl('magic', locale, next)));
     for (const provider of options.providers) {
       const trigger = button(providerNames[provider]);
       trigger.addEventListener('click', () => {
         trigger.disabled = true;
-        void request<{ url: string }>('/auth/oauth', 'POST', { provider, locale })
+        void request<{ url: string }>('/auth/oauth', 'POST', { provider, locale, next: next ?? undefined })
           .then(({ url }) => location.assign(url), (error: unknown) => showError(status, error, copy, locale))
           .finally(() => { trigger.disabled = false; });
       });
@@ -147,7 +154,7 @@ export async function showAuth(main: HTMLElement, locale: Locale) {
       alternatives.append(trigger);
     }
   } else {
-    alternatives.append(link(copy.login, accountUrl('/auth?view=login', locale)));
+    alternatives.append(link(copy.login, authUrl('login', locale, next)));
   }
   const alert = view === 'link-error' ? notice({ tone: 'error', title: copy.linkError }) :
     view === 'deleted' ? notice({ tone: 'success', title: copy.deleted }) :

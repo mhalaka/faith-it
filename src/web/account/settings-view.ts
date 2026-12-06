@@ -1,3 +1,4 @@
+import { safeAppDestination } from '../../shared/shell.ts';
 import { ageBands, goalOptions, translations, type Account, type AccountSettings } from '../../shared/account.ts';
 import { button, checkbox, selectField, textField } from '../design-system/controls.ts';
 import { element } from '../design-system/dom.ts';
@@ -20,6 +21,7 @@ export function settingsForm(account: Account, locale: Locale, mode: 'onboarding
   const copy = accountCopy[locale];
   const shellCopy = messages[locale];
   const current = account.settings;
+  const destination = safeAppDestination(new URLSearchParams(location.search).get('next')) ?? '/app';
   const form = element('form', 'account-form');
   const heading = mode === 'onboarding' ? copy.onboarding : mode === 'profile' ? copy.profile : copy.settings;
   const title = element('h1', '', heading);
@@ -94,7 +96,7 @@ export function settingsForm(account: Account, locale: Locale, mode: 'onboarding
     };
     await request('/account', 'PUT', { settings, completeOnboarding: mode === 'onboarding' });
     saveLocalAppearance(settings);
-    if (mode === 'onboarding') location.assign(accountUrl('/app', settings.language));
+    if (mode === 'onboarding') location.assign(accountUrl(destination, settings.language));
     else location.assign(accountUrl(`${location.pathname}?saved=1`, settings.language));
   });
 
@@ -102,7 +104,7 @@ export function settingsForm(account: Account, locale: Locale, mode: 'onboarding
     const skip = button(copy.skip, { variant: 'quiet' });
     skip.addEventListener('click', () => {
       skip.disabled = true;
-      void request('/account/onboarding/skip', 'POST', { language: locale }).then(() => location.assign(accountUrl('/app', locale)),
+      void request('/account/onboarding/skip', 'POST', { language: locale }).then(() => location.assign(accountUrl(destination, locale)),
         (error: unknown) => showError(status, error, copy, locale)).finally(() => { skip.disabled = false; });
     });
     actions.append(skip);

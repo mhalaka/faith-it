@@ -32,3 +32,13 @@ Migrations `006` and `007` add scoped device sessions, profile photos, privacy a
 | Sync | `sync_streams`, `sync_receipts` and `sync_changes` reserve account-local ordering, mutation deduplication and record revision/tombstone history. They have no runtime grants until the service uses validated domain adapters. [Sync contract](OFFLINE_SYNC.md) |
 
 The first public release will require real authentication, session lifecycle, managed database TLS and backups, verified storage permissions, and repeatable restore tests. [Deployment](DEPLOYMENT.md) · [Maintenance](MAINTENANCE.md)
+
+## Application shell
+
+Migration `008_application_shell.sql` adds an inbox index and read timestamp, narrow read grants for activities and streaks, and a parameterized title-search function. The inbox allows the runtime to update `read_at` only. All private rows retain forced RLS and account scope. Sent, due records with a recognized template are eligible for the inbox. The newest 50 appear in the UI, and the unread indicator evaluates the full eligible inbox.
+
+`faith.preferences.navigation.slots` holds four unique shortcut IDs. `faith.preferences.dashboard.widgets` holds each supported widget once, in display order, with a visibility flag. Legacy empty preferences resolve to the product defaults. Server validation and section-specific JSON updates preserve other settings. These preferences and the latest inbox items are included in account export and follow account deletion.
+
+The shell reads a current aggregate from `faith.streaks` with `activity_kind = 'overall'`. A positive aggregate must have qualified today or yesterday to display as current. Daily goals use `schedule.frequency = 'daily'` and count only matching owner events whose `local_day` matches the dashboard date. A missing aggregate or schedule yields an empty state. Producers and streak calculation remain part of the growth phase.
+
+`catalog.search_display` filters through `catalog.read_published` before matching localized titles and returns up to 20 current results. It uses the latest published revision, respects source revocation and display rights, and exposes neither draft metadata nor private account data.

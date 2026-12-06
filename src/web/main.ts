@@ -4,6 +4,7 @@ import './design-system/components.css';
 import './style.css';
 import { installAppearance } from './design-system/appearance.ts';
 import { button } from './design-system/controls.ts';
+import { skeleton } from './design-system/surfaces.ts';
 import { icon } from './design-system/icons.ts';
 import { directionFor, localeFromTag, localeNames, selectLocale } from './i18n/locales.ts';
 import { messages } from './i18n/messages.ts';
@@ -54,6 +55,10 @@ if (url.pathname === '/') {
   open.dataset.variant = 'primary';
   open.textContent = copy.openApp;
   connection.before(open);
+}
+if (url.pathname === '/auth' || url.pathname.startsWith('/app')) {
+  const loading = { en: 'Loading Faith It…', fr: 'Chargement de Faith It…', ar: 'جارٍ تحميل Faith It…' };
+  document.querySelector<HTMLElement>('#main-content')!.replaceChildren(skeleton(loading[locale]));
 }
 if (url.pathname === '/auth' || url.pathname.startsWith('/app') || loadPreference('faith-it.logout-pending')) {
   void import('./account/entry.ts').then(({ routeAccount }) => routeAccount(locale));

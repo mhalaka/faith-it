@@ -2,7 +2,7 @@
 
 ## Implemented boundary
 
-The generated worker caches an explicit, versioned list of public shell assets. On a network failure it may load the public HTML shell at a known account route. The browser verifies a short-lived, P-256-signed permit stored in IndexedDB, checks its origin and device-session marker, and only then enables the generic offline app view. The permit expires within one day. Account APIs, personal records and cross-origin resources stay on the network. The worker activates a new cache after the previous worker can retire and removes the older shell caches. Failed worker registration leaves online routes usable.
+The generated worker caches an explicit, versioned list of public shell assets. On a network failure it may load the public HTML shell at a known account route. The browser verifies a short-lived, P-256-signed permit stored in IndexedDB, checks its origin and device-session marker, and only then enables the generic offline app view. The permit expires within one day. Account and shell APIs, personal dashboard widgets, notifications and cross-origin resources stay on the network. The worker activates a new cache after the previous worker can retire and removes the older shell caches. Failed worker registration leaves online routes usable.
 
 Offline logout clears IndexedDB access and writes a logout marker. The application honors the marker after reconnecting and revokes the server session. Server-side device revocations take effect on the next online request. An already disconnected device may retain its generic shell permit until expiration. This early permit does not grant access to profile data, journal entries, or account changes.
 
