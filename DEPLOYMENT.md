@@ -1,0 +1,9 @@
+# Deployment preparation
+
+Phase 1 can build on a clean checkout with Node.js 24. Evaluate an early Render web service and managed PostgreSQL project before using the existing Faith It domain. The proposed Render service uses `npm ci && npm run build` and starts with `npm start`. Bind `HOST=0.0.0.0`, use the platform's `PORT`, set `NODE_ENV=production`, and point the health check to `/api/v1/ready`. Idle behavior, database capacity, private object storage allowances and database backup availability need to be confirmed for the chosen plans. [Render web services](https://render.com/docs/web-services) · [Render free limits](https://render.com/docs/free) · [Supabase pricing](https://supabase.com/pricing)
+
+Provision the role groups with `db/roles.sql` from a private environment and grant each individual login only its required capability. Use a managed database CA bundle if the endpoint requires it, keep `DATABASE_TLS=verify-full`, and use a direct or session-mode endpoint for migrations. Set only the runtime URL in the web service. Use separately scoped credentials from protected release and content jobs. The service never runs migrations on startup.
+
+Apply and verify migrations against a disposable staging database, then back up the target and apply compatible changes before updating the web service. Smoke-test liveness, readiness, language routing and cache headers. For a rollback, redeploy the previous build only if it is compatible with the current schema. Use a forward database fix or a tested recovery procedure for a database incident. Verify TLS and domain control before attaching the existing domain.
+
+A live deployment needs the approved host and database, role credentials, verified TLS and domain access. Phase 2 identity configuration and later services have separate release gates in [PROJECT_STATUS.md](PROJECT_STATUS.md).

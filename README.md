@@ -1,1 +1,36 @@
-# faith-it
+# Faith It
+
+Faith It is a Coptic Orthodox spiritual companion for the web. Phase 1 provides the public English, French and Arabic entry page, versioned API foundations, a PostgreSQL schema and an operator-only content review workflow.
+
+## Start locally
+
+Use Node.js 24, npm 11, Docker and Docker Compose. The version used for verification is in `.node-version`.
+
+```sh
+npm ci
+cp .env.example .env
+docker compose up -d --wait
+npm run db:local-init
+npm run db:migrate
+npm run build
+npm start
+```
+
+Open `http://127.0.0.1:3000`. `GET /api/v1/health` checks the HTTP process and `GET /api/v1/ready` checks the database role and schema. The development database binds to localhost. Its example credentials are for local use only.
+
+For hot reload, run `npm run dev:api` and `npm run dev:web` in separate terminals with the default API port. The frontend prints its local URL and proxies `/api` to port 3000. Use the production build to exercise the service worker.
+
+## Validate
+
+```sh
+npm run check
+npm run test:db
+npx playwright install chromium
+npm run test:e2e
+npm audit --audit-level=moderate
+```
+
+- [Project specification](PROJECT_SPEC.md), [roadmap](ROADMAP.md) and [status](PROJECT_STATUS.md)
+- [Architecture](ARCHITECTURE.md), [database](DATABASE.md) and [offline sync](OFFLINE_SYNC.md)
+- [Sources and content review](CONTENT_SOURCES.md), [security](SECURITY.md) and [privacy](PRIVACY.md)
+- [Design system](DESIGN_SYSTEM.md), [testing](TESTING.md), [deployment](DEPLOYMENT.md), [maintenance](MAINTENANCE.md) and [production checklist](PRODUCTION_CHECKLIST.md)

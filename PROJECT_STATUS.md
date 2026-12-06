@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-The GitHub repository `mhalaka/faith-it` was inspected at `243cd1f` on `main`. The initial commit contains `README.md`. Application implementation is pending the user's first implementation task. The [specification](PROJECT_SPEC.md) and [roadmap](ROADMAP.md) contain the requirements and acceptance criteria.
+Phase 1 was implemented and verified in the existing `mhalaka/faith-it` checkout, based on documentation commit `6796b35` on `main`. Phase 2 remains pending. The [specification](PROJECT_SPEC.md) and [roadmap](ROADMAP.md) contain the requirements and acceptance criteria.
 
 Mark a checkbox when its relevant acceptance criteria have been verified. Record the evidence or linked change alongside the item. Keep incomplete work unchecked and add any dependency to the blocked checklist with the affected feature and the condition needed to unblock it.
 
@@ -14,14 +14,19 @@ Mark a checkbox when its relevant acceptance criteria have been verified. Record
 - [x] Establish twelve implementation phases with dependencies, tasks and acceptance criteria.
 - [x] Establish the initial feature and blocker checklist.
 
-## Pending by phase
-
 ### Phase 1 — Architecture, project foundation and content governance
 
-- [ ] Evaluate the stack and record decisions for hosting, data, identity, content, offline storage, localization, notifications and testing.
-- [ ] Establish the application structure, versioned migrations, secure environment configuration, CI and test baseline.
-- [ ] Establish the content registry, source and rights review, validated manual and bulk imports, versioning and protected publication workflow.
-- [ ] Document installation, setup, architecture, database, content sources and testing as the foundations are verified.
+- [x] Evaluate the stack and record decisions for hosting, data, identity, content, offline storage, localization, notifications and testing. [Architecture](ARCHITECTURE.md)
+- [x] Establish the localized public PWA entry, versioned API, secure environment configuration, five PostgreSQL migrations, account isolation, CI and test baseline. [Database](DATABASE.md) · [Testing](TESTING.md)
+- [x] Establish the 13-record source registry, validated manual JSON and bulk JSON/CSV imports, immutable revisions, protected review and publication, per-channel rights checks and revocation. Verify the workflow with synthetic data. [Content sources](CONTENT_SOURCES.md)
+- [x] Establish offline public-shell caching, encrypted account-scoped queue storage and versioned sync contracts. [Offline sync](OFFLINE_SYNC.md)
+- [x] Document local setup, security, privacy, operations, deployment and production gates. Preserve the master specification byte for byte. [README](README.md) · [Production checklist](PRODUCTION_CHECKLIST.md)
+
+### Phase 1 verification
+
+On December 6, 2026, a clean working-tree copy passed dependency installation, linting, strict TypeScript, six Node tests and the production build. All five migrations applied on a fresh PostgreSQL 17 database and a rerun detected no new work. Both database tests passed, including account isolation and the content CLI workflow. The 13-source registry imported twice without duplicate records. Two Chromium end-to-end tests passed, covering language selection, Arabic RTL, keyboard focus, automated accessibility and offline shell behavior. npm audit reported zero vulnerabilities and Gitleaks reported no secrets. GitHub Actions is configured for those checks; the hosted workflow and production infrastructure await publication and provisioning.
+
+## Pending by phase
 
 ### Phase 2 — Accounts, profiles, privacy and security
 
@@ -101,16 +106,16 @@ Mark a checkbox when its relevant acceptance criteria have been verified. Record
 
 ## Blocked or awaiting external verification
 
-The documentation setup has no blockers. The following production gates remain open until the relevant permission, access or configuration is verified. Phase work that has no external dependency can proceed when authorized.
+Phase 1 local verification has no open blockers. Production gates remain open until the required permission, access or configuration is verified.
 
-- [ ] **Licensed content availability** — Production display, sharing, offline distribution, audio playback and AI retrieval for affected resources await source and permission verification. Record rights and review status by edition and use in the content-source registry. Applies to Phases 1, 4–6, 8–9 and 11.
-- [ ] **Live integrations** — Production use of optional sign-in providers, push services, OpenAI and donations awaits provider selection and verification of required configuration, credentials and any approvals. Keep dependent paths gated as applicable. Applies to Phases 2, 9, 11 and 12.
+- [ ] **Canon and licensed content** — Have a designated reviewer approve the complete canon, versification and specific source editions. Full NKJV and Coptic Reader-derived distribution await written permission. Verify audio, sharing, offline and AI rights individually before enabling affected content. Applies to Phases 4–6, 8–9 and 11.
+- [ ] **Live integrations** — Managed identity setup needs a project, redirect URLs and any provider or mail credentials. Push, OpenAI and donations need applicable provider configuration, credentials and approvals before live use. Applies to Phases 2, 9, 11 and 12.
 - [ ] **Existing domain and hosting** — Production deployment awaits verification of the existing domain, access to configure it, and the selected hosting environment. Applies to Phase 12.
 - [ ] **Donation tax status** — Any claim of tax deductibility awaits confirmation of applicable legal status. Applies to Phase 12.
 
 ## Decisions to record during implementation
 
-- [ ] Stack, hosting, provider choices and major architectural trade-offs.
-- [ ] Source, edition, canon coverage, theological review and licensing decisions.
-- [ ] Account privacy, journal encryption and recovery, and client synchronization boundaries.
+- [x] Phase 1 stack and provider candidates, initial rights research and authorization/sync boundaries. [Architecture](ARCHITECTURE.md) · [Content sources](CONTENT_SOURCES.md) · [Offline sync](OFFLINE_SYNC.md)
+- [ ] Final source, edition, canon coverage, theological review and licensing decisions.
+- [ ] Live provider approvals, account and device lifecycle, journal key management and synchronization rollout.
 - [ ] Release evidence, remaining blockers and production enablement decisions.

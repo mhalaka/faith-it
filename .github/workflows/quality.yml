@@ -1,0 +1,42 @@
+name: Quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Scan for secrets
+        shell: bash
+        run: |
+          git ls-files -z | tar --null -T - -cf - | docker run --rm -i --entrypoint /bin/sh \
+            ghcr.io/gitleaks/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 \
+            -c 'mkdir /scan && tar -xf - -C /scan && gitleaks dir /scan --redact --no-banner'
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm run check
+      - name: Set up PostgreSQL
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+          npm run db:local-init
+          npm run db:migrate
+          npm run db:migrate
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: always()
+        run: docker compose down --volumes

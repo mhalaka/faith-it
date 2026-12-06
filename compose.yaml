@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: faith_it
+      POSTGRES_USER: faith_owner
+      POSTGRES_PASSWORD: faith-local-owner
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+    ports:
+      - "127.0.0.1:${FAITH_LOCAL_DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U faith_owner -d faith_it"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:

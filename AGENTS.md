@@ -6,7 +6,7 @@
 2. Inspect the relevant repository files, existing behavior and Git state. Preserve existing history, necessary configuration and unrelated work. Avoid destructive changes without the user's authorization.
 3. Identify the phase and scope authorized by the current user request. Check its dependencies and acceptance criteria before making changes. Work progressively through the roadmap and surface changes to the agreed scope.
 
-The initial repository setup is documentation only. Begin application work when the user authorizes an implementation task. Treat the master specification as the requirements baseline. The roadmap records the implementation order, and the status checklist records what has been verified and what remains open.
+Begin implementation when the user authorizes the relevant phase. Treat the master specification as the requirements baseline. The roadmap records the implementation order, and the status checklist records what has been verified and what remains open.
 
 ## Development rules
 
