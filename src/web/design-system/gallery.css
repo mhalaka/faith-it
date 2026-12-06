@@ -1,0 +1,45 @@
+.gallery {
+  max-inline-size: 71rem;
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 5rem) var(--gutter);
+}
+
+.gallery-header { display: grid; gap: var(--space-3); margin-block-end: var(--space-5); }
+.gallery-header h1 {
+  margin: 0;
+  justify-self: start;
+  font: 550 clamp(2.4rem, 7vw, 5rem)/1 var(--font-reading);
+  letter-spacing: -0.045em;
+}
+
+.gallery > .fi-nav { margin-block-end: var(--space-8); }
+.gallery > .fi-nav a:first-child { padding-inline-start: var(--space-2); }
+.gallery-section { display: grid; gap: var(--space-4); padding-block: var(--space-6); border-block-start: 1px solid var(--border); }
+.gallery-section h2 { margin: 0; font-size: 1.35rem; line-height: 1.45; }
+.gallery-section h2[tabindex] { scroll-margin-block-start: var(--space-5); }
+.gallery-grid { display: grid; gap: var(--space-4); }
+.gallery-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-2); }
+.gallery :is(form, .fi-menu, .fi-tab-panel) { min-inline-size: 0; }
+.gallery form button { justify-self: start; }
+.gallery-reader-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); max-inline-size: 34rem; }
+
+.gallery-swatches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gallery-swatches li { display: grid; gap: var(--space-1); font-size: var(--size-caption); }
+.gallery-swatch { block-size: clamp(2.5rem, 8vw, 5.25rem); border: 1px solid var(--control-border); border-radius: var(--radius-sm); }
+.gallery-swatch[data-swatch='midnight'] { background: var(--brand-midnight); }
+.gallery-swatch[data-swatch='gold'] { background: var(--brand-gold); }
+.gallery-swatch[data-swatch='ivory'] { background: var(--brand-ivory); }
+.gallery-swatch[data-swatch='slate'] { background: var(--brand-slate); }
+
+@media (min-width: 48rem) {
+  .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery-swatches { grid-template-columns: repeat(4, 1fr); }
+}

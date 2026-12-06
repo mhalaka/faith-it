@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-Phase 1 was implemented and verified in the existing `mhalaka/faith-it` checkout, based on documentation commit `6796b35` on `main`. Phase 2 remains pending. The [specification](PROJECT_SPEC.md) and [roadmap](ROADMAP.md) contain the requirements and acceptance criteria.
+Phase 1 is on `main` at `ab26cd4`. The requested sequence delivered Midnight & Gold as Phase 2 and accounts as Phase 3. The original [roadmap](ROADMAP.md) lists accounts under Phase 2 and groups the design system with the full application shell under Phase 3. The [master specification](PROJECT_SPEC.md) and roadmap retain their original scope.
 
 Mark a checkbox when its relevant acceptance criteria have been verified. Record the evidence or linked change alongside the item. Keep incomplete work unchecked and add any dependency to the blocked checklist with the affected feature and the condition needed to unblock it.
 
@@ -24,20 +24,37 @@ Mark a checkbox when its relevant acceptance criteria have been verified. Record
 
 ### Phase 1 verification
 
-On December 6, 2026, a clean working-tree copy passed dependency installation, linting, strict TypeScript, six Node tests and the production build. All five migrations applied on a fresh PostgreSQL 17 database and a rerun detected no new work. Both database tests passed, including account isolation and the content CLI workflow. The 13-source registry imported twice without duplicate records. Two Chromium end-to-end tests passed, covering language selection, Arabic RTL, keyboard focus, automated accessibility and offline shell behavior. npm audit reported zero vulnerabilities and Gitleaks reported no secrets. GitHub Actions is configured for those checks; the hosted workflow and production infrastructure await publication and provisioning.
+On December 6, 2026, a clean working-tree copy passed dependency installation, linting, strict TypeScript, six Node tests and the production build. All five migrations applied on a fresh PostgreSQL 17 database and a rerun detected no new work. Both database tests passed, including account isolation and the content CLI workflow. The 13-source registry imported twice without duplicate records. Two Chromium end-to-end tests passed, covering language selection, Arabic RTL, keyboard focus, automated accessibility and offline shell behavior. npm audit reported zero vulnerabilities and Gitleaks found no secrets. The checks also passed in [GitHub Actions](https://github.com/mhalaka/faith-it/actions/runs/47690897607).
+
+### Requested Phase 2 milestone — Midnight & Gold
+
+- [x] Original wordmark and app icons, accessible light and dark palettes, high-contrast variants and responsive layout tokens.
+- [x] Reusable controls, overlays, navigation, feedback states, progress and reading components with adjustable reading size and spacing.
+- [x] Automatic appearance, device and user contrast/motion preferences, English/French/Arabic catalogs, logical RTL layout and Latin, Arabic and Coptic reading fonts.
+- [x] Interactive development gallery, excluded from production, and documented reuse and verification. [Design system](DESIGN_SYSTEM.md) · [Testing](TESTING.md)
+
+The production build, lint and type checks, eight Node tests, two database tests and six Chromium tests passed locally. Browser checks cover four palette variants, 20 semantic contrast pairs per palette, keyboard and focus behavior, Arabic RTL, reading font loading and layouts at 320, 768 and 1440 pixels. Visual review covered desktop light mode, mobile Arabic dark mode and the French gallery. The production build serves the localized landing page and offline shell.
+
+### Requested Phase 3 milestone — Accounts and authentication
+
+- [x] Require a verified identity and owner-scoped device session for the main app. Verify email/password, confirmation, passwordless email, recovery, TOTP, passkeys, session refresh and expiry, connected-device revocation, and logout against the local identity provider.
+- [x] Add skippable multilingual onboarding and personal profile, photo, appearance, language, notifications, Bible and spiritual-goal settings. Enforce conservative visibility and contact defaults for minors and unspecified ages.
+- [x] Verify protected export and deletion, owner isolation, validated private photo processing, and time-limited offline access. Store the future journal storage preference and document the client encryption and recovery design.
+- [x] Integrate Google, Apple and Microsoft redirect flows behind provider activation. Document managed Supabase, mail, callback, key, passkey and paid enrollment requirements. [Deployment](DEPLOYMENT.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md)
+
+Local verification passed 8 Node tests, 2 PostgreSQL tests and 11 Chromium tests against GoTrue and Mailpit. Lint, type checking, the production build, the dependency audit and the Gitleaks scan passed. Hosted providers and production mail delivery need configuration and go-live verification. Offline access currently provides the generic app shell and local appearance controls.
 
 ## Pending by phase
 
 ### Phase 2 — Accounts, profiles, privacy and security
 
-- [ ] Account gate, secure sign-in providers and methods, verification, recovery, sessions and device management.
-- [ ] Skippable onboarding, profile details, preferences and visibility.
-- [ ] Server authorization, database least privilege, secure storage and sessions, upload validation and abuse prevention.
-- [ ] Data export and deletion, consent, optional privacy-preserving analytics, threat model, encryption and recovery documentation, and dependency and secret scanning.
+- [x] Local account gate, verification, recovery, session and device management, onboarding, profiles and privacy preferences delivered in the requested Phase 3 milestone.
+- [x] Owner isolation, upload validation, auth throttling, personal export and deletion, secure session handling and privacy documentation.
+- [ ] Enable and smoke-test production identity providers, SMTP and operational limits. Keep analytics optional if ever introduced.
 
 ### Phase 3 — Design system, application shell and home
 
-- [ ] Brand, respectful Coptic Orthodox imagery, design tokens, reading typography, themes and accessibility preferences.
+- [x] Reusable brand identity, design tokens, reading typography, themes and accessibility preferences delivered in the Midnight & Gold milestone.
 - [ ] Responsive navigation, customizable bottom destinations, grouped More menu, header access and language switcher.
 - [ ] Authorized global search with per-account safeguards.
 - [ ] Personalized home widgets, official daily content and contextual links, with per-account visibility and ordering.

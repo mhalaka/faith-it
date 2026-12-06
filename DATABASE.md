@@ -12,7 +12,9 @@ Faith It uses PostgreSQL 17. Start the localhost development service and apply m
 
 `faith` stores application accounts and user records. `catalog` stores reference materials, immutable content revisions and decisions. `faith_migrations` holds the locked migration history. These schemas have no public grants. Cross-account tables require explicit feature policies before gaining runtime access.
 
-The connection pool sets `faith.account_id` transaction-locally via `withAccount()` using an account UUID supplied by trusted authentication code. RLS checks ownership on both reads and writes. Missing context returns no owned rows, and commit or rollback clears context before pool reuse. RLS protects against a missing owner filter in trusted application SQL. An actor with arbitrary SQL execution through the runtime role could manipulate its session context, so runtime credentials stay server-only and queries are parameterized.
+The connection pool sets `faith.account_id` transaction-locally using an account UUID resolved from a verified identity session. RLS checks ownership on reads and writes. Missing context returns no owned rows, and commit or rollback clears context before pool reuse. Runtime credentials stay server-only and queries are parameterized because RLS relies on trusted code to set the account context correctly.
+
+Migrations `006` and `007` add scoped device sessions, profile photos, privacy and onboarding preferences, and the pending-deletion lifecycle. Only a valid opaque cookie digest resolves session ownership before an account-specific transaction. The session row holds sealed credentials. Identity bootstrap and account deletion use narrowly scoped security-definer functions with fixed search paths.
 
 ## Schema map
 

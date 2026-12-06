@@ -1,0 +1,62 @@
+import type { Locale } from './locales.ts';
+
+const en = {
+  language: 'Language',
+  skipToContent: 'Skip to content',
+  description: 'A Coptic Orthodox spiritual companion',
+  heading: 'Rooted in Orthodoxy.',
+  headingContinuation: 'Growing in faith.',
+  offline: 'You’re offline.',
+  openApp: 'Open Faith It',
+  appearance: 'Appearance',
+  theme: 'Color theme',
+  auto: 'Automatic',
+  light: 'Light',
+  dark: 'Dark',
+  contrast: 'High contrast',
+  motion: 'Reduce motion',
+  deviceSettings: 'Faith It also respects your device’s contrast and motion settings.',
+  close: 'Close',
+};
+
+export const messages = {
+  en,
+  fr: {
+    language: 'Langue',
+    skipToContent: 'Aller au contenu',
+    description: 'Un compagnon spirituel copte orthodoxe',
+    heading: 'Ancrés dans l’orthodoxie.',
+    headingContinuation: 'Grandir dans la foi.',
+    offline: 'Vous êtes hors ligne.',
+    openApp: 'Ouvrir Faith It',
+    appearance: 'Apparence',
+    theme: 'Thème de couleurs',
+    auto: 'Automatique',
+    light: 'Clair',
+    dark: 'Sombre',
+    contrast: 'Contraste élevé',
+    motion: 'Réduire les animations',
+    deviceSettings: 'Faith It tient aussi compte des réglages de contraste et d’animation de votre appareil.',
+    close: 'Fermer',
+  },
+  ar: {
+    language: 'اللغة',
+    skipToContent: 'انتقل إلى المحتوى',
+    description: 'رفيق روحي قبطي أرثوذكسي',
+    heading: 'متجذّرون في الأرثوذكسية.',
+    headingContinuation: 'ننمو في الإيمان.',
+    offline: 'أنت غير متصل بالإنترنت.',
+    openApp: 'افتح Faith It',
+    appearance: 'المظهر',
+    theme: 'نمط الألوان',
+    auto: 'تلقائي',
+    light: 'فاتح',
+    dark: 'داكن',
+    contrast: 'تباين عالٍ',
+    motion: 'تقليل الحركة',
+    deviceSettings: 'يراعي Faith It أيضًا إعدادات التباين والحركة على جهازك.',
+    close: 'إغلاق',
+  },
+} satisfies Record<Locale, typeof en>;
+
+export type Messages = typeof en;

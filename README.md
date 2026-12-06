@@ -9,14 +9,15 @@ Use Node.js 24, npm 11, Docker and Docker Compose. The version used for verifica
 ```sh
 npm ci
 cp .env.example .env
-docker compose up -d --wait
+npm run auth:local-init
+docker compose --env-file .env --env-file .env.auth -f compose.yaml -f compose.auth.yaml up -d --wait
 npm run db:local-init
 npm run db:migrate
 npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:3000`. `GET /api/v1/health` checks the HTTP process and `GET /api/v1/ready` checks the database role and schema. The development database binds to localhost. Its example credentials are for local use only.
+Open `http://localhost:3000`. GoTrue supplies local authentication. Open `http://127.0.0.1:54324` to view verification, passwordless and recovery emails in Mailpit. Open email links in the same browser session and use `localhost` for WebAuthn. Published development ports bind to loopback. The generated `.env.auth` is ignored by Git. [Provider activation](DEPLOYMENT.md)
 
 For hot reload, run `npm run dev:api` and `npm run dev:web` in separate terminals with the default API port. The frontend prints its local URL and proxies `/api` to port 3000. Use the production build to exercise the service worker.
 

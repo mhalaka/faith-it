@@ -31,7 +31,9 @@ jobs:
       - name: Set up PostgreSQL
         run: |
           cp .env.example .env
-          docker compose up -d --wait
+          npm run auth:local-init
+          docker compose --env-file .env --env-file .env.auth -f compose.yaml -f compose.auth.yaml up -d --wait
+          curl --retry 15 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:54321/health
           npm run db:local-init
           npm run db:migrate
           npm run db:migrate
@@ -39,4 +41,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - if: always()
-        run: docker compose down --volumes
+        run: |
+          if [ -f .env.auth ]; then
+            docker compose --env-file .env --env-file .env.auth -f compose.yaml -f compose.auth.yaml down --volumes
+          fi
